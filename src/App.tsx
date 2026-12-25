@@ -16,6 +16,7 @@ export function App() {
   const [dayFirst, setDayFirst] = useState<boolean | undefined>();
   const [want, setWant] = useState('');
   const [base, setBase] = useState<Base>('all');
+  const [last, setLast] = useState(0); // days, 0 is all time
   const [pick, setPick] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [over, setOver] = useState(false);
@@ -24,7 +25,12 @@ export function App() {
 
   useEffect(() => { if (said) { const t = setTimeout(() => setSaid(''), 2500); return () => clearTimeout(t); } }, [said]);
 
-  const data = useMemo(() => toData(src.tables[src.at], dayFirst)!, [src, dayFirst]);
+  const all = useMemo(() => toData(src.tables[src.at], dayFirst)!, [src, dayFirst]);
+  // "last 90 days" makes sense only when it leaves enough posts, and not all of them
+  const since = (d: number) => all.posts.filter((p) => p.date !== null && src.now - p.date <= d * 864e5);
+  const spans = [90, 30].filter((d) => { const n = since(d).length; return n >= 10 && n < all.posts.length; });
+  const span = spans.includes(last) ? last : 0;
+  const data = useMemo(() => (span ? { ...all, posts: since(span) } : all), [all, span]);
   const metric = data.metrics.includes(want) ? want : data.metrics[0];
   const r = useMemo(() => score(data.posts, metric, base, src.now), [data, metric, base, src]);
   const found = useMemo(() => traits(r.scored), [r]);
@@ -35,7 +41,7 @@ export function App() {
 
   const open = (tables: Table[], now: number) => {
     if (!tables.length) { setError('I do not see a list of posts here. I need a row with names of columns, and at least 3 posts with a number such as views, impressions or likes.'); return; }
-    setError(''); setPick(null); setWant(''); setDayFirst(undefined); setBase('all');
+    setError(''); setPick(null); setWant(''); setDayFirst(undefined); setBase('all'); setLast(0);
     setSrc({ tables, at: 0, now, demo: false });
     requestAnimationFrame(() => chart.current?.scrollIntoView());
   };
@@ -83,6 +89,7 @@ export function App() {
             <div className="set">
               {src.tables.length > 1 && <Choice label="Sheet" value={src.at} options={src.tables.map((t, n) => [n, t.name])} onPick={(v) => { setSrc({ ...src, at: Number(v) }); setPick(null); }} />}
               <Choice label="Count by" value={metric} options={data.metrics.map((m) => [m, m])} onPick={(v) => setWant(String(v))} />
+              {spans.length > 0 && <Choice label="Posts" value={span} options={[[0, 'All time'], ...spans.map((d): [number, string] => [d, `Last ${d} days`])]} onPick={(v) => { setLast(Number(v)); setPick(null); }} />}
               <Choice label="Compare with" value={base} options={[['all', 'All my posts'], ['before', `The ${WINDOW} posts before it`]]} onPick={(v) => setBase(v as Base)} />
               {data.dayFirst !== null && !src.demo && <Choice label="Dates" value={data.dayFirst ? 'd' : 'm'} options={[['m', 'Month first'], ['d', 'Day first']]} onPick={(v) => setDayFirst(v === 'd')} />}
               {!src.demo && <button type="button" className="btn sm ghost" onClick={() => { setSrc(BAKERY); setPick(null); }}>Back to the example</button>}
@@ -97,7 +104,7 @@ export function App() {
                 <Detail s={chosen} metric={unit} base={base} onStep={(d) => { const k = best.indexOf(chosen) + d; setPick(best[k].post.id); }} place={best.indexOf(chosen) + 1} of={best.length} />
                 {(r.fresh > 0 || r.noHistory > 0) && <p className="tip">{r.fresh > 0 && `${r.fresh} ${r.fresh === 1 ? 'post is' : 'posts are'} younger than 3 days and still growing. The chart shows them pale and does not count them in your usual. `}{r.noHistory > 0 && `The first ${r.noHistory} posts are not here, they have fewer than ${MIN} posts before them.`}</p>}
               </>
-            ) : <h2>There is not enough to compare. {r.usual === 0 ? `Half of your posts have 0 ${unit}, choose another number.` : `I need at least ${base === 'before' ? MIN + 3 : 3} posts.`}</h2>}
+            ) : <h2>There is not enough to compare. {r.fresh > 0 && r.fresh >= data.posts.length - 2 ? 'Your posts are younger than 3 days, come back when they are older.' : r.usual === 0 ? `Half of your posts have 0 ${unit}, choose another number.` : `I need at least ${base === 'before' ? MIN + 3 : 3} posts.`}</h2>}
           </div>
         </section>
 
@@ -115,7 +122,7 @@ export function App() {
             <h2>What the good ones share</h2>
             {found.length === 0 ? <p className="lead">I can not tell yet. Every sign needs at least {MIN} posts with it and {MIN} without.</p> : (
               <>
-                <p className="lead">{found.some((t) => t.real) ? `I asked ${found.length} simple questions about your posts. These answers are probably not luck.` : `I asked ${found.length} simple questions about your posts. No answer is strong enough, so do not change anything because of the weekday.`}</p>
+                <p className="lead">{found.some((t) => t.real) ? `I asked ${found.length} simple questions about your posts. ${found.filter((t) => t.real).length === 1 ? 'This answer is' : 'These answers are'} probably not luck.` : `I asked ${found.length} simple questions about your posts. No answer is strong enough, so do not change anything because of the weekday.`}</p>
                 <Traits list={found.filter((t) => t.real)} />
                 {found.filter((t) => t.real).length > 1 && <p className="tip">Several signs can be 1 habit. {src.demo ? 'In this bakery the stories that start with "I" are also longer and full of numbers, so it is 1 finding and not 3.' : 'If your stories are long, "longer" and "story" win together. Look at the posts before you make a rule.'}</p>}
                 {found.some((t) => !t.real) && (
@@ -147,6 +154,8 @@ export function App() {
             <dl>
               <dt>LinkedIn</dt><dd>On a computer open your profile, then Analytics, then Post impressions. Choose the longest period and press Export. The file has no texts, LinkedIn does not put them there.</dd>
               <dt>Instagram and Facebook</dt><dd>Open Meta Business Suite, then Insights, then Content, and press Export data. This one has your captions.</dd>
+              <dt>Threads, TikTok, X</dt><dd>They do not give you a good file. If you publish through Buffer, connect Buffer to Claude and ask for a table, then paste it here.
+                <div className="row ask"><button type="button" className="btn sm" onClick={() => copy(BUFFER, 'Copied. Paste it in Claude.')}>Copy the request for Claude</button><span role="status" className="said">{said === 'Copied. Paste it in Claude.' ? said : ''}</span></div></dd>
               <dt>Your own table</dt><dd>1 row is 1 post. The first row has names, for example Date, Text, Format, Views. The order does not matter.</dd>
             </dl>
             <h2>How it counts</h2>
@@ -163,6 +172,10 @@ export function App() {
     </>
   );
 }
+
+const BUFFER = `Use Buffer. Take all my sent posts from the last 90 days with their metrics, only 1 network, ask me which one.
+Give me a CSV file, 1 row is 1 post, with these columns: Date, Text, Format, Views, Likes, Comments, Shares, Link.
+Keep the date with the time and the full text. If a number is missing, leave the cell empty, do not guess.`;
 
 function Paste({ onRows }: { onRows: (t: string) => void }) {
   const [t, setT] = useState('');
@@ -202,7 +215,8 @@ function Bubbles({ scored, chosen, onPick }: { scored: Scored[]; chosen: Scored;
   const dated = scored.every((s) => s.post.date !== null);
   const [t0, t1] = [scored[0].post.date ?? 0, scored[scored.length - 1].post.date ?? 0];
   const left = small ? 40 : 60;
-  const x = (s: Scored, n: number) => left + size / 2 + (dated && t1 > t0 ? (s.post.date! - t0) / (t1 - t0) : n / Math.max(1, scored.length - 1)) * (w - left - size);
+  // by order and not by date: 10 posts in 1 week and a silent summer would make 1 pile and a desert
+  const x = (n: number) => left + size / 2 + (n / Math.max(1, scored.length - 1)) * (w - left - size);
   const lines = Array.from({ length: top - low + 1 }, (_, n) => low + n);
   const order = scored.map((s, n) => ({ s, n })).sort((a, b) => Number(a.s === chosen) - Number(b.s === chosen));
   return (
@@ -215,7 +229,7 @@ function Bubbles({ scored, chosen, onPick }: { scored: Scored[]; chosen: Scored;
           </g>
         ))}
         {order.map(({ s, n }) => {
-          const cx = x(s, n) - size / 2;
+          const cx = x(n) - size / 2;
           const cy = y(log[n]) - size / 2;
           return (
             <g key={s.post.id} transform={`translate(${cx} ${cy})`} className={`b ${s.times >= 2 ? 'win' : s.times >= 1 ? 'up' : 'down'}${s === chosen ? ' on' : ''}${s.fresh ? ' fresh' : ''}`}
@@ -275,7 +289,7 @@ function Traits({ list }: { list: ReturnType<typeof traits> }) {
       {list.map((t) => (
         <li key={t.name}>
           <h3>{t.name}</h3>
-          <p className="barrow"><span style={{ width: `calc((100% - 9.5rem) * ${t.yes / top})` }} className={t.yes >= t.no ? 'good' : 'bad'} /><b>{times(t.yes)}</b><small>{t.nYes} posts</small></p>
+          <p className="barrow"><span style={{ width: `calc((100% - 9.5rem) * ${t.yes / top})` }} className={t.yes >= t.no ? 'good' : 'bad'} /><b>{times(t.yes)}</b><small>{t.nYes} {t.unit}</small></p>
           <p className="barrow"><span style={{ width: `calc((100% - 9.5rem) * ${t.no / top})` }} /><b>{times(t.no)}</b><small>the other {t.nNo}</small></p>
         </li>
       ))}

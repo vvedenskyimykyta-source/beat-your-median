@@ -38,17 +38,20 @@ export function score(posts: Post[], metric: string, base: Base, now: number): R
   return { scored, usual: all, noHistory, fresh: has.length - settled.length };
 }
 
-export interface Trait { name: string; yes: number; no: number; nYes: number; nNo: number; p: number; real: boolean }
+/** Weekdays are compared day by day: 5 posts on 1 lucky Thursday are 1 day and not 5 proofs. */
+export interface Trait { name: string; yes: number; no: number; nYes: number; nNo: number; unit: 'posts' | 'days'; p: number; real: boolean }
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const firstLine = (t: string) => t.split(/\n/)[0];
 
+interface Question { name: string; ask: (p: Post) => boolean | null; byDay?: boolean }
+
 /** Yes or no questions about a post. null means the file does not know. */
-export function questions(posts: Post[]): { name: string; ask: (p: Post) => boolean | null }[] {
+export function questions(posts: Post[]): Question[] {
   const texts = posts.filter((p) => p.text);
   const mid = median(texts.map((p) => p.text.length));
   const t = (f: (s: string) => boolean) => (p: Post) => (p.text ? f(p.text) : null);
-  const list: { name: string; ask: (p: Post) => boolean | null }[] = [
+  const list: Question[] = [
     { name: 'Start with "I"', ask: t((s) => /^["“']?I\b/.test(s)) },
     { name: 'A number in the first line', ask: t((s) => /\d/.test(firstLine(s))) },
     { name: 'Ask a question', ask: t((s) => s.includes('?')) },
@@ -57,9 +60,9 @@ export function questions(posts: Post[]): { name: string; ask: (p: Post) => bool
     { name: 'Have a hashtag', ask: t((s) => /(^|\s)#\p{L}/u.test(s)) },
     { name: `Longer than ${Math.round(mid)} characters`, ask: t((s) => s.length > mid) },
     { name: 'Published before noon', ask: (p) => (p.hasTime ? new Date(p.date!).getUTCHours() < 12 : null) },
-    { name: 'Published on a weekend', ask: (p) => (p.date === null ? null : [0, 6].includes(new Date(p.date).getUTCDay())) },
+    { name: 'Published on a weekend', byDay: true, ask: (p) => (p.date === null ? null : [0, 6].includes(new Date(p.date).getUTCDay())) },
   ];
-  for (let d = 1; d <= 5; d++) list.push({ name: `Published on a ${DAYS[d]}`, ask: (p) => (p.date === null ? null : new Date(p.date).getUTCDay() === d) });
+  for (let d = 1; d <= 5; d++) list.push({ name: `Published on a ${DAYS[d]}`, byDay: true, ask: (p) => (p.date === null ? null : new Date(p.date).getUTCDay() === d) });
   for (const f of new Set(posts.map((p) => p.format).filter(Boolean))) list.push({ name: `Format: ${f}`, ask: (p) => (p.format ? p.format === f : null) });
   return list;
 }
@@ -93,11 +96,17 @@ export function traits(scored: Scored[]): Trait[] {
   const use = scored.filter((s) => !s.fresh);
   const out: Trait[] = [];
   for (const q of questions(use.map((s) => s.post))) {
-    const yes: number[] = [];
-    const no: number[] = [];
-    for (const s of use) { const a = q.ask(s.post); if (a !== null) (a ? yes : no).push(s.times); }
+    const groups = [new Map<number, number[]>(), new Map<number, number[]>()];
+    for (const s of use) {
+      const a = q.ask(s.post);
+      if (a === null) continue;
+      const key = q.byDay ? Math.floor(s.post.date! / DAY) : s.post.id;
+      const g = groups[a ? 0 : 1];
+      g.set(key, [...(g.get(key) ?? []), s.times]);
+    }
+    const [yes, no] = groups.map((g) => [...g.values()].map(median));
     if (yes.length < MIN || no.length < MIN) continue;
-    out.push({ name: q.name, yes: median(yes), no: median(no), nYes: yes.length, nNo: no.length, p: chance(yes, no), real: false });
+    out.push({ name: q.name, yes: median(yes), no: median(no), nYes: yes.length, nNo: no.length, unit: q.byDay ? 'days' : 'posts', p: chance(yes, no), real: false });
   }
   const byP = [...out].sort((a, b) => a.p - b.p);
   let last = -1;

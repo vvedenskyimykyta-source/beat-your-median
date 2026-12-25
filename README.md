@@ -24,15 +24,18 @@ The bakery you see at the start does not exist. I made up its posts and numbers.
 |---|---|---|
 | LinkedIn, .xlsx | Profile, Analytics, Post impressions, Export | No texts of posts inside. The sheet "TOP POSTS" has only your best 50, so the median there is too high. The page warns you, and takes "MOST RECENT POSTS" when the file has it |
 | Instagram and Facebook, .csv | Meta Business Suite, Insights, Content, Export data | Has captions |
+| Threads, TikTok, X | Connect [Buffer](https://buffer.com) to Claude and ask for a table. The page has the request ready to copy | Works only for posts Buffer can see |
 | Any table, .csv or .xlsx | 1 row is 1 post, the first row has names | Date, Text, Format, Views. The order does not matter |
 
-I tested it on files built by the public descriptions of these exports. If your file does not open, [write me an issue](https://github.com/vvedenskyimykyta-source/beat-your-median/issues) with the names of the columns only, no numbers and no texts.
+I tested it on a table with 90 of my own Threads posts, and on LinkedIn and Instagram files built by the public descriptions of these exports. If your file does not open, [write me an issue](https://github.com/vvedenskyimykyta-source/beat-your-median/issues) with the names of the columns only, no numbers and no texts.
 
 ## How it counts
 
 - **Your usual** is the median, the post in the middle. 1 viral post does not move it.
 - **Growing account.** Choose "the 20 posts before it", then every post is compared with what was usual at that moment.
 - **Fresh posts.** Younger than 3 days they are shown pale and do not count.
+- **Period.** All time, or the last 90 or 30 days, when the file has enough posts for it.
+- **Weekdays.** They are compared by days and not by posts. 6 posts on 1 lucky Thursday are 1 day.
 - **Luck.** Each sign goes through a [Mann-Whitney test](https://en.wikipedia.org/wiki/Mann%E2%80%93Whitney_U_test), then the bar goes up because there are many questions at once ([Benjamini-Hochberg](https://en.wikipedia.org/wiki/False_discovery_rate), 10%). Fewer than 5 posts on one side and it stays silent.
 
 It does not see the picture, the topic or who shared the post. That part is yours.

@@ -138,7 +138,7 @@ const IS = {
   format: /post type|media type|content type|^type$|format|^tipo$/i,
   skip: /\bid\b|duration|account|username|profile|follower|network|percent|rate|ctr|comment$|^data comment|%/i,
 };
-const BEST = [/^impressions/i, /^views/i, /^reach/i, /impression|view|reach|просмотр|impresi/i, /^engagements?/i, /likes|reactions/i];
+const BEST = [/^impressions/i, /^((video|post|reel|total) )?(views|plays)/i, /^reach/i, /impression|view|reach|просмотр|impresi/i, /^engagements?/i, /likes|reactions/i];
 
 /** The header is the first row where 2 or more cells look like names of columns we know. */
 function findHeader(rows: Rows): number {
@@ -162,10 +162,10 @@ export function toData(table: Table, forceDayFirst?: boolean): Data | null {
     else if (name) here.push(c);
   });
 
-  let first = 0, second = 0;
+  let first = 0, second = 0, slash = 0;
   for (const cols of blocks) {
     const c = cols.find((k) => IS.date.test(head[k]));
-    if (c !== undefined) for (const r of body) { const m = (r[c] ?? '').trim().match(SLASH); if (m) { if (+m[1] > 12) first++; if (+m[2] > 12) second++; } }
+    if (c !== undefined) for (const r of body) { const m = (r[c] ?? '').trim().match(SLASH); if (m) { slash++; if (+m[1] > 12) first++; if (+m[2] > 12) second++; } }
   }
   const sure = first && !second ? true : second && !first ? false : null;
   const dayFirst = forceDayFirst ?? sure ?? false;
@@ -201,7 +201,7 @@ export function toData(table: Table, forceDayFirst?: boolean): Data | null {
   if (!metrics.length) return null;
   const list = [...posts.values()].sort((a, b) => (a.date ?? 0) - (b.date ?? 0));
   list.forEach((p, n) => { p.id = n; });
-  return { name: table.name, metrics, posts: list, topOnly: /top posts/i.test(table.name), dayFirst: first + second === 0 && !list.some((p) => p.date) ? null : dayFirst };
+  return { name: table.name, metrics, posts: list, topOnly: /top posts/i.test(table.name), dayFirst: slash && sure === null ? dayFirst : null };
 }
 
 /** All tables in a file that look like a list of posts, the most useful first. */

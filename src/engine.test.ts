@@ -62,6 +62,11 @@ describe('reading', () => {
     expect(d.posts[2]).toMatchObject({ text: 'caption 3', format: 'IG reel', hasTime: true });
   });
 
+  it('takes video views before reach', () => {
+    const d = toData({ name: 't', rows: [['Date', 'Text', 'Reach', 'Video Views'], ...[1, 2, 3].map((n) => [`2026-12-0${n}`, `post ${n}`, '5', '9'])] })!;
+    expect(d.metrics[0]).toBe('Video Views');
+  });
+
   it('says no to a table without posts', () => {
     expect(toData({ name: 'x', rows: [['a', 'b'], ['1', '2']] })).toBeNull();
   });
@@ -109,6 +114,14 @@ describe('what good posts share', () => {
       if (traits(score(posts, 'v', 'all', Infinity).scored).some((t) => t.real)) wrong++;
     }
     expect(wrong).toBeLessThanOrEqual(15);
+  });
+
+  it('counts 6 posts on 1 lucky Thursday as 1 day', () => {
+    const posts = [
+      ...Array.from({ length: 6 }, (_, n) => post(n, 900 + n, Date.UTC(2026, 0, 1))),
+      ...Array.from({ length: 12 }, (_, n) => post(6 + n, 100 + n, Date.UTC(2026, 0, 2 + n))),
+    ];
+    expect(traits(score(posts, 'v', 'all', Infinity).scored).some((t) => t.name.includes('Thursday'))).toBe(false);
   });
 
   it('finds the pattern I hid in the bakery, and the 2 that travel with it', () => {
