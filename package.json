@@ -1,0 +1,28 @@
+{
+  "name": "beat-your-median",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Shows which of your posts did better than your own usual result, and what the good ones share.",
+  "homepage": "https://median.nickvvedenskyi.com",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7",
+    "vitest": "^1.0.0"
+  }
+}

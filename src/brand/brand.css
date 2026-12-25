@@ -1,0 +1,64 @@
+/* Shared look of my tools. Same colours, type and logo as nickvvedenskyi.com. */
+@font-face { font-family: Geologica; font-weight: 100 900; font-display: swap; src: url(./fonts/geologica-latin-wght-normal.woff2) format('woff2'); }
+@font-face { font-family: Geologica; font-weight: 100 900; font-display: swap; src: url(./fonts/geologica-latin-ext-wght-normal.woff2) format('woff2'); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+@font-face { font-family: Geologica; font-weight: 100 900; font-display: swap; src: url(./fonts/geologica-cyrillic-wght-normal.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+
+:root {
+  --ink: #0B1033; --blue: #2B3CFF; --sky: #4B6BFF; --navy: #1C2566; --yellow: #FFC21A; --mint: #8BE8C4;
+  --peri: #A9BAFF; --pale: #EEF1FF; --bg: #F3F5FF; --line: #D5DBF3; --track: #E1E6FB; --mute: #4A5278; --peach: #FFD9C2; --red: #E5202E;
+  color-scheme: light;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; scroll-behavior: smooth; scroll-padding-top: 1rem; }
+body { font-family: Geologica, system-ui, sans-serif; font-size: 1.125rem; line-height: 1.45; color: var(--ink); background: #fff; overflow-x: clip; }
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button { border: 0; background: none; cursor: pointer; text-align: inherit; }
+a { color: inherit; text-underline-offset: 4px; }
+ul, ol { list-style: none; }
+img, svg { display: block; max-width: 100%; }
+h1, h2, h3, b, strong { font-weight: 800; letter-spacing: -.035em; }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+h1 { font-size: clamp(2.625rem, 5.2vw, 4.75rem); line-height: 1; }
+h2 { font-size: clamp(2.125rem, 4.2vw, 3.75rem); line-height: 1.02; }
+h3 { font-size: 1.5rem; line-height: 1.12; }
+.wrap { width: 100%; max-width: 82rem; margin: 0 auto; padding: 0 1.25rem; }
+section { padding: 4.5rem 0; }
+.lead { font-size: 1.1875rem; max-width: 40rem; margin-top: 1rem; }
+.big { font-weight: 800; letter-spacing: -.055em; line-height: .9; }
+.note { font-size: .9375rem; color: var(--mute); }
+.card { background: #fff; color: var(--ink); border-radius: 1.875rem; padding: 1.5rem 1.25rem; }
+
+.logo { display: inline-flex; font-size: 2.125rem; line-height: 1.2; font-weight: 800; letter-spacing: -.05em; text-decoration: none; white-space: nowrap; }
+.logo .i { position: relative; }
+.logo svg { position: absolute; width: .41em; height: .41em; left: -.05em; top: -.09em; max-width: none; overflow: visible; fill: var(--yellow); }
+
+.nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 5rem; font-weight: 600; font-size: 1rem; }
+.nav div { display: flex; align-items: center; gap: 1.5rem; }
+.nav a:not(.logo, .btn) { text-decoration: none; padding: .625rem 0; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 3.25rem; padding: .5rem 1.625rem; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 700; font-size: 1.0625rem; line-height: 1.15; text-decoration: none; transition: transform .15s; }
+.btn.y { background: var(--yellow); color: var(--ink); }
+.btn.w { background: var(--pale); color: var(--ink); }
+.btn.sm { min-height: 2.75rem; padding: .375rem 1.125rem; font-size: 1rem; }
+.btn:disabled { opacity: .45; cursor: default; }
+.row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+
+.foot { background: var(--ink); color: #fff; padding: 2.75rem 0; font-size: 1rem; }
+.foot .wrap { display: flex; flex-wrap: wrap; gap: 1.5rem 2rem; justify-content: space-between; align-items: center; }
+.foot p { max-width: 36rem; color: #ffffffd0; }
+
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; border-radius: 12px; }
+.btn:focus-visible { border-radius: 999px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (hover: hover) { .btn:not(:disabled):hover { transform: translateY(-2px); } .nav a:not(.logo, .btn):hover { text-decoration: underline; } }
+@media (min-width: 1000px) {
+  body { font-size: 1.1875rem; }
+  .wrap { padding: 0 3rem; }
+  section { padding: 6.5rem 0; }
+  .lead { font-size: 1.375rem; margin-top: 1.25rem; }
+  .card { padding: 2rem; border-radius: 2.25rem; }
+  .logo { font-size: 2.5rem; }
+  .nav { min-height: 6rem; }
+}
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } html { scroll-behavior: auto; } }
