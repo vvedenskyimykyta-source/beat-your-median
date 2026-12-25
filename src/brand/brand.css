@@ -47,6 +47,9 @@ section { padding: 4.5rem 0; }
 .foot { background: var(--ink); color: #fff; padding: 2.75rem 0; font-size: 1rem; }
 .foot .wrap { display: flex; flex-wrap: wrap; gap: 1.5rem 2rem; justify-content: space-between; align-items: center; }
 .foot p { max-width: 36rem; color: #ffffffd0; }
+.more { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .25rem 1.75rem; align-items: baseline; border-top: 2px solid #ffffff24; padding-top: 1.25rem; }
+.more span { color: #ffffffb0; flex-basis: 100%; }
+.more a { font-weight: 700; font-size: 1.25rem; letter-spacing: -.02em; padding: .5rem 0; }
 
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; border-radius: 12px; }
 .btn:focus-visible { border-radius: 999px; }
