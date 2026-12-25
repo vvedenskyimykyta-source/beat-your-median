@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DEMO, DEMO_NOW } from './demo';
 import { parseCsv, parseXlsx, toData, toDate, toNumber, usable, type Post } from './read';
-import { chance, median, score, toCsv, traits } from './stats';
+import { chance, median, score, shift, toCsv, traits } from './stats';
 
 const file = (name: string) => new Uint8Array(readFileSync(new URL(`./fixtures/${name}`, import.meta.url))).buffer;
 const day = (s: string, dayFirst = false) => { const d = toDate(s, dayFirst); return d && new Date(d.ms).toISOString().slice(0, 16); };
@@ -134,4 +134,14 @@ describe('what good posts share', () => {
 it('writes a csv that a spreadsheet will not run as a formula', () => {
   const r = score([1, 2, 3].map((v, n) => ({ ...post(n, v), text: '=1+1' })), 'v', 'all', 0);
   expect(toCsv(r.scored, 'v').split('\n')[1]).toContain(`"'=1+1"`);
+});
+
+describe('an account that changed', () => {
+  const list = (f: (n: number) => number) => score(Array.from({ length: 30 }, (_, n) => post(n, f(n), Date.UTC(2026, 0, n + 1))), 'v', 'all', Date.UTC(2026, 5, 1)).scored;
+  it('is noticed when the usual doubles', () => expect(shift(list((n) => (n < 15 ? 100 : 300) + (n % 5)))).toEqual({ from: 102, to: 302 }));
+  it('is not invented when the numbers only jump', () => expect(shift(list((n) => (n % 3 ? 100 : 900)))).toBeNull());
+  it('stays silent on the bakery', () => {
+    const d = toData({ name: 'd', rows: DEMO })!;
+    expect(shift(score(d.posts, 'Views', 'all', DEMO_NOW).scored)).toBeNull();
+  });
 });

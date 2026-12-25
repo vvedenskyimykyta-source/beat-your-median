@@ -32,7 +32,7 @@ I tested it on a table with 90 of my own Threads posts, and on LinkedIn and Inst
 ## How it counts
 
 - **Your usual** is the median, the post in the middle. 1 viral post does not move it.
-- **Growing account.** Choose "the 20 posts before it", then every post is compared with what was usual at that moment.
+- **Growing account.** When your usual changed 2 times inside the period, the page tells you. Choose "the 20 posts before it", then every post is compared with what was usual at that moment.
 - **Fresh posts.** Younger than 3 days they are shown pale and do not count.
 - **Period.** All time, or the last 90 or 30 days, when the file has enough posts for it.
 - **Weekdays.** They are compared by days and not by posts. 6 posts on 1 lucky Thursday are 1 day.

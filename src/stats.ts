@@ -38,6 +38,16 @@ export function score(posts: Post[], metric: string, base: Base, now: number): R
   return { scored, usual: all, noHistory, fresh: has.length - settled.length };
 }
 
+/** An account that grew or fell 2 times inside the period. Then old and new posts can not share 1 median. */
+export function shift(scored: Scored[]): { from: number; to: number } | null {
+  const v = scored.filter((s) => !s.fresh && s.post.date !== null).map((s) => s.value);
+  if (v.length < 20) return null;
+  const old = v.slice(0, v.length >> 1);
+  const now = v.slice(v.length >> 1);
+  const [from, to] = [median(old), median(now)];
+  return Math.min(from, to) > 0 && Math.max(from / to, to / from) >= 2 && chance(old, now) < 0.01 ? { from, to } : null;
+}
+
 /** Weekdays are compared day by day: 5 posts on 1 lucky Thursday are 1 day and not 5 proofs. */
 export interface Trait { name: string; yes: number; no: number; nYes: number; nNo: number; unit: 'posts' | 'days'; p: number; real: boolean }
 

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BUBBLE, Footer, Logo } from './brand/Brand';
 import { DEMO, DEMO_NOW } from './demo';
 import { parseCsv, readFile, toData, usable, type Table } from './read';
-import { MIN, WINDOW, count, day, prompt, score, times, toCsv, traits, type Base, type Scored } from './stats';
+import { MIN, WINDOW, count, day, prompt, score, shift, times, toCsv, traits, type Base, type Scored } from './stats';
 
 const REPO = 'beat-your-median';
 /** The private preview can not save files, so it hides that button. */
@@ -32,11 +32,21 @@ export function App() {
   const span = spans.includes(last) ? last : 0;
   const data = useMemo(() => (span ? { ...all, posts: since(span) } : all), [all, span]);
   const metric = data.metrics.includes(want) ? want : data.metrics[0];
-  const r = useMemo(() => score(data.posts, metric, base, src.now), [data, metric, base, src]);
+  const r = useMemo(() => {
+    if (base === 'all' || !span) return score(data.posts, metric, base, src.now);
+    // "the 20 posts before it" may be older than the chosen period, so they are taken from the whole file
+    const whole = score(all.posts, metric, base, src.now);
+    const inside = new Set(data.posts.map((p) => p.id));
+    const scored = whole.scored.filter((s) => inside.has(s.post.id));
+    const has = data.posts.filter((p) => metric in p.values);
+    return { ...whole, scored, fresh: scored.filter((s) => s.fresh).length, noHistory: has.length - scored.length };
+  }, [all, data, span, metric, base, src]);
+  const moved = useMemo(() => shift(r.scored), [r]);
   const found = useMemo(() => traits(r.scored), [r]);
   const best = useMemo(() => [...r.scored].sort((a, b) => b.times - a.times), [r]);
   const chosen = r.scored.find((s) => s.post.id === pick) ?? best[0];
-  const beat = r.scored.filter((s) => s.times >= 2 && !s.fresh).length;
+  const settled = r.scored.filter((s) => !s.fresh);
+  const beat = settled.filter((s) => s.times >= 2).length;
   const unit = metric.toLowerCase();
 
   const open = (tables: Table[], now: number) => {
@@ -96,9 +106,10 @@ export function App() {
             </div>
             {src.demo && <p className="tip">This is a bakery that does not exist, I made up its {r.scored.length} posts. Put your file in to see yours.</p>}
             {data.topOnly && <p className="tip warn">LinkedIn puts only your best 50 posts in this sheet, so your real usual result is lower. If your file has the sheet "MOST RECENT POSTS", choose it.</p>}
+            {base === 'all' && moved && <p className="tip warn">Your usual changed inside this period, from {count(moved.from)} {unit} in the older half to {count(moved.to)} in the newer one. So old and new posts are not equal here. <button type="button" className="btn sm" onClick={() => setBase('before')}>Compare with the {WINDOW} posts before each</button></p>}
             {r.scored.length >= 3 && chosen ? (
               <>
-                <h2>{beat === 0 ? 'No post did 2 times better than usual yet' : `${beat} of ${r.scored.length} posts did 2 times better than usual`}</h2>
+                <h2>{beat === 0 ? 'No post did 2 times better than usual yet' : `${beat} of ${settled.length} posts did 2 times better than usual`}</h2>
                 <p className="tip">{base === 'all' ? `1× is your usual, ${count(r.usual)} ${unit}.` : `1× is the median of the ${WINDOW} posts before each one.`} Every line up is 2 times more. Press a post to read it.</p>
                 <Bubbles scored={r.scored} chosen={chosen} onPick={setPick} />
                 <Detail s={chosen} metric={unit} base={base} onStep={(d) => { const k = best.indexOf(chosen) + d; setPick(best[k].post.id); }} place={best.indexOf(chosen) + 1} of={best.length} />
@@ -123,6 +134,7 @@ export function App() {
             {found.length === 0 ? <p className="lead">I can not tell yet. Every sign needs at least {MIN} posts with it and {MIN} without.</p> : (
               <>
                 <p className="lead">{found.some((t) => t.real) ? `I asked ${found.length} simple questions about your posts. ${found.filter((t) => t.real).length === 1 ? 'This answer is' : 'These answers are'} probably not luck.` : `I asked ${found.length} simple questions about your posts. No answer is strong enough, so do not change anything because of the weekday.`}</p>
+                {base === 'all' && moved && found.some((t) => t.real) && <p className="tip warn">Careful, your usual changed inside this period. If you also started to write differently at that time, the new habit gets the credit for the growth. <button type="button" className="btn sm" onClick={() => setBase('before')}>Compare with the {WINDOW} posts before each</button></p>}
                 <Traits list={found.filter((t) => t.real)} />
                 {found.filter((t) => t.real).length > 1 && <p className="tip">Several signs can be 1 habit. {src.demo ? 'In this bakery the stories that start with "I" are also longer and full of numbers, so it is 1 finding and not 3.' : 'If your stories are long, "longer" and "story" win together. Look at the posts before you make a rule.'}</p>}
                 {found.some((t) => !t.real) && (
